@@ -29,17 +29,14 @@ undefined
 > personal.newAccount("1234")
 "0xbe861f4c4d9b2c800e5a6066ca497c1d82a3efb8"
 ```
-
+We now have two accounts
 ```js
-> var balance = new BigNumber('131242344353464564564574574567456');
-undefined
-> balance
-1.31242344353464564564574574567456e+32
-```
-
-
 > eth.accounts
 ["0xe0c23f050745988088ebfe006d8e7c2092cbf9c3", "0xbe861f4c4d9b2c800e5a6066ca497c1d82a3efb8"]
+```
+
+Let's send 1234 ETH to account 1
+```js
 > var tx = eth.sendTransaction({from: eth.accounts[0], to: eth.accounts[1], value: web3.toWei(1234, "ether")})
 INFO [05-05|19:55:31] Submitted transaction                    fullhash=0x8904f6132fc30b71f7f5d55f8c5b1452ecd96fe380034775672e1cda2e6b24e2 recipient=0xbe861F4C4d9b2C800e5A6066Ca497C1d82A3EfB8
 undefined
