@@ -45,8 +45,15 @@ INFO [05-05|19:55:31] Successfully sealed new block            number=1 hash=92b
 INFO [05-05|19:55:31] 🔨 mined potential block                  number=1 hash=92b9e5…e9118e
 INFO [05-05|19:55:31] Commit new mining work                   number=2 txs=0 uncles=0 elapsed=727.775µs
 WARN [05-05|19:55:31] Block sealing failed                     err="waiting for transactions"
+```
+
+The transaction hash is returned
+```js
 > tx
 "0x8904f6132fc30b71f7f5d55f8c5b1452ecd96fe380034775672e1cda2e6b24e2"
+```
+Let's get the transaction details
+```js
 > eth.getTransaction(tx)
 {
   blockHash: "0x92b9e54872bddd2433de085863d5e35476744c872a284c769c8f9368eee9118e",
@@ -66,3 +73,14 @@ WARN [05-05|19:55:31] Block sealing failed                     err="waiting for 
 }
 > 
 ```
+Digression: let's look at the some definitions from https://github.com/ethereumbook/ethereumbook/blob/develop/glossary.asciidoc
+
+> **Nonce** 
+>
+> In cryptography, the term nonce is used to refer to a value that can only be used once. There are two types of nonce used in Ethereum.
+> * Account nonce - It’s simply the transaction count of an account.
+> * Proof of work nonce - The random value in a block that was used to get the proof of work satisfied (depending on the difficulty at the time).
+
+
+
+
