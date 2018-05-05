@@ -1,5 +1,3 @@
-# Chapter 1 Geth Javascript command line
-
 Launch a local testnet
 ```js
  geth --dev console
