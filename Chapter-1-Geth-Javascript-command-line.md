@@ -173,42 +173,103 @@ var simpleexamplewithoneconstructorargument = simpleexamplewithoneconstructorarg
  })
 ```
 
-Copy this into an editor and replace ```_variable1 = /* var of type uint256 here */ ;``` with ```_variable1 = 999;```
+Copy this into an editor and replace ```_variable1 = /* var of type uint256 here */ ;``` with ```_variable1 = "999";```
 
 Now, copy the code into the Geth JS console and it's mined instantly.
 ```js
-INFO [05-06|10:51:23] Submitted contract creation              fullhash=0x1683eea3187db67d3b840fa79f2c3a087c89502faefaeb9c1f5922cc2b28ebc2 contract=0x51fb1b25b54d01e4e052577A4134301c586edAD6
+INFO [05-06|11:24:10] Submitted contract creation              fullhash=0xfac28f63864b9ca7531fbe069e12362dd6c75a715e8684761ab2a96bdad03f2e contract=0x063680778650D59DB32659F20C8696f33becDc6A
 null [object Object]
-INFO [05-06|10:51:23] Commit new mining work                   number=9 txs=1 uncles=0 elapsed=498.521µs
-INFO [05-06|10:51:23] Successfully sealed new block            number=9 hash=9d73b3…485cf7
-INFO [05-06|10:51:23] 🔗 block reached canonical chain          number=4 hash=4e4176…22b9d0
-INFO [05-06|10:51:23] 🔨 mined potential block                  number=9 hash=9d73b3…485cf7
-INFO [05-06|10:51:23] Commit new mining work                   number=10 txs=0 uncles=0 elapsed=442.398µs
-WARN [05-06|10:51:23] Block sealing failed                     err="waiting for transactions"
+INFO [05-06|11:24:10] Commit new mining work                   number=10 txs=1 uncles=0 elapsed=548.136µs
+INFO [05-06|11:24:10] Successfully sealed new block            number=10 hash=21e50f…506ec4
+INFO [05-06|11:24:10] 🔗 block reached canonical chain          number=5  hash=ed8b18…b34795
+INFO [05-06|11:24:10] 🔨 mined potential block                  number=10 hash=21e50f…506ec4
+INFO [05-06|11:24:10] Commit new mining work                   number=11 txs=0 uncles=0 elapsed=387.552µs
+WARN [05-06|11:24:10] Block sealing failed                     err="waiting for transactions"
 undefined
+> null [object Object]
+Contract mined! address: 0x51fb1b25b54d01e4e052577a4134301c586edad6 transactionHash: 0x1683eea3187db67d3b840fa79f2c3a087c89502faefaeb9c1f5922cc2b28ebc2
+null [object Object]
+Contract mined! address: 0x063680778650d59db32659f20c8696f33becdc6a transactionHash: 0xfac28f63864b9ca7531fbe069e12362dd6c75a715e8684761ab2a96bdad03f2e
 ```
+Examine the deployed contract
+```js
+> simpleexamplewithoneconstructorargument
+{
+  abi: [{
+      constant: false,
+      inputs: [{...}],
+      name: "setVariable1",
+      outputs: [],
+      payable: false,
+      stateMutability: "nonpayable",
+      type: "function"
+  }, {
+      constant: true,
+      inputs: [],
+      name: "getVariable1",
+      outputs: [{...}],
+      payable: false,
+      stateMutability: "view",
+      type: "function"
+  }, {
+      constant: true,
+      inputs: [],
+      name: "variable1",
+      outputs: [{...}],
+      payable: false,
+      stateMutability: "view",
+      type: "function"
+  }, {
+      inputs: [{...}],
+      payable: false,
+      stateMutability: "nonpayable",
+      type: "constructor"
+  }, {
+      anonymous: false,
+      inputs: [{...}, {...}],
+      name: "FunctionCalled",
+      type: "event"
+  }],
+  address: "0x063680778650d59db32659f20c8696f33becdc6a",
+  transactionHash: "0xfac28f63864b9ca7531fbe069e12362dd6c75a715e8684761ab2a96bdad03f2e",
+  FunctionCalled: function(),
+  allEvents: function(),
+  getVariable1: function(),
+  setVariable1: function(),
+  variable1: function()
+}
+```
+
 Examine the transaction details
 ```js
-> eth.getTransaction("0x1683eea3187db67d3b840fa79f2c3a087c89502faefaeb9c1f5922cc2b28ebc2")
+> eth.getTransaction("0xfac28f63864b9ca7531fbe069e12362dd6c75a715e8684761ab2a96bdad03f2e")
 {
-  blockHash: "0x9d73b3beafa8bfb22d5144b922b3d38417696d492733f40d1ac67bc0f4485cf7",
-  blockNumber: 9,
+  blockHash: "0x21e50f289c7af2156020d6b3e827187af667d3c2ade4e69446fb3b8733506ec4",
+  blockNumber: 10,
   from: "0x1c8be987ba6304e50ed20decf99beaf5ce7aaced",
   gas: 4700000,
   gasPrice: 1,
-  hash: "0x1683eea3187db67d3b840fa79f2c3a087c89502faefaeb9c1f5922cc2b28ebc2",
-  input: "0x608060405234801561001057600080fd5b506040516020806101e08339810180604052810190808051906020019092919050505080600081905550506101968061004a6000396000f300608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff1680637de7beaa1461005c578063a4ff778d14610089578063c4ceb0f2146100b4575b600080fd5b34801561006857600080fd5b50610087600480360381019080803590602001909291905050506100df565b005b34801561009557600080fd5b5061009e61015b565b6040518082815260200191505060405180910390f35b3480156100c057600080fd5b506100c9610164565b6040518082815260200191505060405180910390f35b806000819055507fade72444179210bb82da9544edba4160a55c3ad14bad44204883e13ee543c5e660005460405180806020018381526020018281038252600c8152602001807f7365745661726961626c653100000000000000000000000000000000000000008152506020019250505060405180910390a150565b60008054905090565b600054815600a165627a7a7230582095960169b7c2f7812ade83857363c051a9d7df9ca20f39a7cfe775572b0b110400290000000000000000000000000000000000000000000000000000000000000**3e7**",
-  nonce: 7,
-  r: "0x825f01a0f1a9ef383258328cc13723a2f0a168e25f9cbd4558ac697d68cd0ef2",
-  s: "0x34f16eee7ecc585ab03148ff7bb6b9ae55cde0f1bd1eb790e3a3425d639e414e",
+  hash: "0xfac28f63864b9ca7531fbe069e12362dd6c75a715e8684761ab2a96bdad03f2e",
+  input: "0x608060405234801561001057600080fd5b506040516020806101e08339810180604052810190808051906020019092919050505080600081905550506101968061004a6000396000f300608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff1680637de7beaa1461005c578063a4ff778d14610089578063c4ceb0f2146100b4575b600080fd5b34801561006857600080fd5b50610087600480360381019080803590602001909291905050506100df565b005b34801561009557600080fd5b5061009e61015b565b6040518082815260200191505060405180910390f35b3480156100c057600080fd5b506100c9610164565b6040518082815260200191505060405180910390f35b806000819055507fade72444179210bb82da9544edba4160a55c3ad14bad44204883e13ee543c5e660005460405180806020018381526020018281038252600c8152602001807f7365745661726961626c653100000000000000000000000000000000000000008152506020019250505060405180910390a150565b60008054905090565b600054815600a165627a7a7230582095960169b7c2f7812ade83857363c051a9d7df9ca20f39a7cfe775572b0b1104002900000000000000000000000000000000000000000000000000000000000003e7",
+  nonce: 8,
+  r: "0x68cbcefa8f8d2efbb6f881cde63bf1793d4221c78912a0ea6cd6c51b84e1ca75",
+  s: "0x475d63744211043a5a39016f13a25a8f603124d9106958ec6be403001117a673",
   to: null,
   transactionIndex: 0,
-  v: "0xa95",
+  v: "0xa96",
   value: 0
 }
 ```
-Note the "3e7" at the end of the input is just the 999 we specified for ```_variable1```
-3E7 = (3 × 16²) + (14 × 16¹) + (7 × 16⁰) = 999
+Note the "3e7" at the end of the input is just the 999 we specified for ```_variable1```， because ```3E7 = (3 × 16²) + (14 × 16¹) + (7 × 16⁰) = 999```
+
+We can also check this using ```web3.toDecimal()```:
+
+```js
+> web3.toDecimal('0x3e7')
+999
+```
+
+
 
 
 
