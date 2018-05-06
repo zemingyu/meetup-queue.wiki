@@ -483,6 +483,7 @@ Success!
 
 We can now interact with the contract in geth
 ```js
+// set the variable1 to 999
 > simpleexamplewithlibrary.setVariable1(999, {from: eth.accounts[0]})
 INFO [05-06|11:54:12] Submitted transaction                    fullhash=0x64bfdd9f832f233b939a613e0100597b7a8916b550d9b0b2095758b8e4944792 recipient=0xf12ac6bBe160B6175d31D9f23353461197CAb8C7
 "0x64bfdd9f832f233b939a613e0100597b7a8916b550d9b0b2095758b8e4944792"
@@ -492,8 +493,12 @@ INFO [05-06|11:54:12] 🔗 block reached canonical chain          number=12 hash
 INFO [05-06|11:54:12] 🔨 mined potential block                  number=17 hash=919882…190b30
 INFO [05-06|11:54:12] Commit new mining work                   number=18 txs=0 uncles=0 elapsed=423.113µs
 WARN [05-06|11:54:12] Block sealing failed                     err="waiting for transactions"
+
+// Check it is now 999
 > simpleexamplewithlibrary.getVariable1()
 999
+
+// Add one, expect the value to be 1000
 > simpleexamplewithlibrary.addOne({from: eth.accounts[0]})
 INFO [05-06|11:54:21] Submitted transaction                    fullhash=0x9a6d1088def4733380807af3cc196db61a7fae02ca67e0295cb472cae697fcfd recipient=0xf12ac6bBe160B6175d31D9f23353461197CAb8C7
 "0x9a6d1088def4733380807af3cc196db61a7fae02ca67e0295cb472cae697fcfd"
@@ -503,8 +508,12 @@ INFO [05-06|11:54:21] 🔗 block reached canonical chain          number=13 hash
 INFO [05-06|11:54:21] 🔨 mined potential block                  number=18 hash=a9db36…fc18d7
 INFO [05-06|11:54:21] Commit new mining work                   number=19 txs=0 uncles=0 elapsed=654.596µs
 WARN [05-06|11:54:21] Block sealing failed                     err="waiting for transactions"
+
+// It's indeed 1000
 > simpleexamplewithlibrary.getVariable1()
 1000
+
+// Try minus one
 > simpleexamplewithlibrary.minusOne({from: eth.accounts[0]})
 INFO [05-06|11:54:32] Submitted transaction                    fullhash=0x16d175a6519242bde93fffbc627b7b97268be9b95f843eab664dd2548ee0702d recipient=0xf12ac6bBe160B6175d31D9f23353461197CAb8C7
 "0x16d175a6519242bde93fffbc627b7b97268be9b95f843eab664dd2548ee0702d"
@@ -516,6 +525,8 @@ INFO [05-06|11:54:32] Commit new mining work                   number=20 txs=0 u
 WARN [05-06|11:54:32] Block sealing failed                     err="waiting for transactions"
 > simpleexamplewithlibrary.getVariable1()
 999
+
+// Try minus one again
 > simpleexamplewithlibrary.minusOne({from: eth.accounts[0]})
 INFO [05-06|11:54:37] Submitted transaction                    fullhash=0xcb9e9fe49e0b0afe8071c0e95f5749156c6959ba009c9e98a42d302e67767aa6 recipient=0xf12ac6bBe160B6175d31D9f23353461197CAb8C7
 "0xcb9e9fe49e0b0afe8071c0e95f5749156c6959ba009c9e98a42d302e67767aa6"
