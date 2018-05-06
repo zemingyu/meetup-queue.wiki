@@ -289,8 +289,244 @@ WARN [05-06|11:31:00] Block sealing failed                     err="waiting for 
 888
 ```
 
+# Libraries
+Only works with solidity 0.4.19
+
+Remix => settings => select 0.4.19
+```js
+// Minimum compiler version
+pragma solidity ^0.4.19;
+
+// ----------------------------------------------------------------------------
+// Simple Example 3
+//
+// Enjoy.
+//
+// (c) BokkyPooBah / Bok Consulting Pty Ltd 2018. The MIT Licence.
+// ----------------------------------------------------------------------------
 
 
+library SimpleLibrary {
+    struct Data {
+        uint variable1;
+    }
+    
+    function set(Data storage self, uint _variable1) public {
+        self.variable1 = _variable1;
+    }
+    function addOne(Data storage self) public {
+        self.variable1++;
+    }
+    function minusOne(Data storage self) public {
+        self.variable1--;
+    }
+}
 
+
+// ----------------------------------------------------------------------------
+// Simple Example 3
+// ----------------------------------------------------------------------------
+contract SimpleExampleWithLibrary {
+    using SimpleLibrary for SimpleLibrary.Data;
+
+    SimpleLibrary.Data data;
+
+    event FunctionCalled(string message, uint variable1);
+
+    function SimpleExampleWithLibrary() public {
+        data.set(123);
+    }
+
+    function setVariable1(uint _variable1) public {
+        data.set(_variable1);
+        FunctionCalled("setVariable1", _variable1);
+    }
+
+    function addOne() public {
+        data.addOne();
+    }
+    function minusOne() public {
+        data.minusOne();
+    }
+    function getVariable1() public view returns (uint) {
+        return data.variable1;
+    }
+}
+```
+
+In remix, just deploy the contract directly and the library is automatically linked.
+
+Let's try to deploy it in geth.
+
+REMIX => simplelibrary => details => WEB3DEPLOY
+```js
+var simplelibraryContract = web3.eth.contract([{"constant":false,"inputs":[{"name":"self","type":"SimpleLibrary.Data storage"},{"name":"_variable1","type":"uint256"}],"name":"set","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"name":"self","type":"SimpleLibrary.Data storage"}],"name":"minusOne","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"name":"self","type":"SimpleLibrary.Data storage"}],"name":"addOne","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"}]);
+var simplelibrary = simplelibraryContract.new(
+   {
+     from: web3.eth.accounts[0], 
+     data: '0x6060604052341561000f57600080fd5b61010b8061001e6000396000f3006060604052600436106053576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff168063b29357c2146058578063dd65da4b146077578063eef70f2814608d575b600080fd5b6075600480803590602001909190803590602001909190505060a3565b005b608b600480803590602001909190505060b0565b005b60a1600480803590602001909190505060c8565b005b8082600001819055505050565b80600001600081548092919060019003919050555050565b8060000160008154809291906001019190505550505600a165627a7a723058203ec5c765bd868957815f3e3b614bc28300241b271e382dac98fde6d4a223376b0029', 
+     gas: '4700000'
+   }, function (e, contract){
+    console.log(e, contract);
+    if (typeof contract.address !== 'undefined') {
+         console.log('Contract mined! address: ' + contract.address + ' transactionHash: ' + contract.transactionHash);
+    }
+ })
+```
+
+Paste into Geth console to deploy the library
+```js
+INFO [05-06|11:41:30] Submitted contract creation              fullhash=0x89fc8f483cba71848ed8487ffe78a323db51b0ff4fc07878970c1a65732411d8 contract=0x86eC82D14A63942Af27299B654C0C2eB0004eA81
+null [object Object]
+INFO [05-06|11:41:30] Commit new mining work                   number=12 txs=1 uncles=0 elapsed=363.594µs
+INFO [05-06|11:41:30] Successfully sealed new block            number=12 hash=bc6961…aa8391
+INFO [05-06|11:41:30] 🔗 block reached canonical chain          number=7  hash=7868fe…b8a644
+INFO [05-06|11:41:30] 🔨 mined potential block                  number=12 hash=bc6961…aa8391
+undefined
+> INFO [05-06|11:41:30] Commit new mining work                   number=13 txs=0 uncles=0 elapsed=503.557µs
+WARN [05-06|11:41:30] Block sealing failed                     err="waiting for transactions"
+null [object Object]
+Contract mined! address: 0x86ec82d14a63942af27299b654c0c2eb0004ea81 transactionHash: 0x89fc8f483cba71848ed8487ffe78a323db51b0ff4fc07878970c1a65732411d8
+```
+
+Deploy the contract SimpleExampleWithLibrary
+
+REMIX => SimpleExampleWithLibrary => details => WEB3DEPLOY
+
+```js
+var simpleexamplewithlibraryContract = web3.eth.contract([{"constant":false,"inputs":[],"name":"addOne","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[],"name":"minusOne","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"name":"_variable1","type":"uint256"}],"name":"setVariable1","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"getVariable1","outputs":[{"name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"inputs":[],"payable":false,"stateMutability":"nonpayable","type":"constructor"},{"anonymous":false,"inputs":[{"indexed":false,"name":"message","type":"string"},{"indexed":false,"name":"variable1","type":"uint256"}],"name":"FunctionCalled","type":"event"}]);
+var simpleexamplewithlibrary = simpleexamplewithlibraryContract.new(
+   {
+     from: web3.eth.accounts[0], 
+     data: '0x6060604052341561000f57600080fd5b600073__browser/ballot.sol:SimpleLibrary______63b29357c29091607b6040518363ffffffff167c0100000000000000000000000000000000000000000000000000000000028152600401808381526020018281526020019250505060006040518083038186803b151561008557600080fd5b6102c65a03f4151561009657600080fd5b505050610317806100a86000396000f300606060405260043610610062576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff1680636057d3ee146100675780636622d2741461007c5780637de7beaa14610091578063a4ff778d146100b4575b600080fd5b341561007257600080fd5b61007a6100dd565b005b341561008757600080fd5b61008f610160565b005b341561009c57600080fd5b6100b260048080359060200190919050506101e3565b005b34156100bf57600080fd5b6100c76102df565b6040518082815260200191505060405180910390f35b600073__browser/ballot.sol:SimpleLibrary______63eef70f2890916040518263ffffffff167c01000000000000000000000000000000000000000000000000000000000281526004018082815260200191505060006040518083038186803b151561014a57600080fd5b6102c65a03f4151561015b57600080fd5b505050565b600073__browser/ballot.sol:SimpleLibrary______63dd65da4b90916040518263ffffffff167c01000000000000000000000000000000000000000000000000000000000281526004018082815260200191505060006040518083038186803b15156101cd57600080fd5b6102c65a03f415156101de57600080fd5b505050565b600073__browser/ballot.sol:SimpleLibrary______63b29357c29091836040518363ffffffff167c0100000000000000000000000000000000000000000000000000000000028152600401808381526020018281526020019250505060006040518083038186803b151561025857600080fd5b6102c65a03f4151561026957600080fd5b5050507fade72444179210bb82da9544edba4160a55c3ad14bad44204883e13ee543c5e68160405180806020018381526020018281038252600c8152602001807f7365745661726961626c653100000000000000000000000000000000000000008152506020019250505060405180910390a150565b600080600001549050905600a165627a7a72305820c756bb90c199e8f789e3dc28e36ac566ef37105085c5cd1c2f730ac769a1f5510029', 
+     gas: '4700000'
+   }, function (e, contract){
+    console.log(e, contract);
+    if (typeof contract.address !== 'undefined') {
+         console.log('Contract mined! address: ' + contract.address + ' transactionHash: ' + contract.transactionHash);
+    }
+ })
+```
+
+Replace ```__browser/ballot.sol:SimpleLibrary______``` with the contract address ```86ec82d14a63942af27299b654c0c2eb0004ea81``` and run it in geth.
+
+```js
+INFO [05-06|11:46:36] Submitted contract creation              fullhash=0x83f5a89b29030e135aeaadab136b84ecbe7dfa9652c117969996637d89b309d6 contract=0xf12ac6bBe160B6175d31D9f23353461197CAb8C7
+null [object Object]
+INFO [05-06|11:46:36] Commit new mining work                   number=13 txs=1 uncles=0 elapsed=695.785µs
+INFO [05-06|11:46:36] Successfully sealed new block            number=13 hash=9a5e48…d8ca38
+INFO [05-06|11:46:36] 🔗 block reached canonical chain          number=8  hash=b767e0…2db798
+INFO [05-06|11:46:36] 🔨 mined potential block                  number=13 hash=9a5e48…d8ca38
+undefined
+> INFO [05-06|11:46:36] Commit new mining work                   number=14 txs=0 uncles=0 elapsed=754.964µs
+WARN [05-06|11:46:36] Block sealing failed                     err="waiting for transactions"
+null [object Object]
+Contract mined! address: 0xf12ac6bbe160b6175d31d9f23353461197cab8c7 transactionHash: 0x83f5a89b29030e135aeaadab136b84ecbe7dfa9652c117969996637d89b309d6
+```
+
+Success!
+```js
+> simpleexamplewithlibrary
+{
+  abi: [{
+      constant: false,
+      inputs: [],
+      name: "addOne",
+      outputs: [],
+      payable: false,
+      stateMutability: "nonpayable",
+      type: "function"
+  }, {
+      constant: false,
+      inputs: [],
+      name: "minusOne",
+      outputs: [],
+      payable: false,
+      stateMutability: "nonpayable",
+      type: "function"
+  }, {
+      constant: false,
+      inputs: [{...}],
+      name: "setVariable1",
+      outputs: [],
+      payable: false,
+      stateMutability: "nonpayable",
+      type: "function"
+  }, {
+      constant: true,
+      inputs: [],
+      name: "getVariable1",
+      outputs: [{...}],
+      payable: false,
+      stateMutability: "view",
+      type: "function"
+  }, {
+      inputs: [],
+      payable: false,
+      stateMutability: "nonpayable",
+      type: "constructor"
+  }, {
+      anonymous: false,
+      inputs: [{...}, {...}],
+      name: "FunctionCalled",
+      type: "event"
+  }],
+  address: "0xf12ac6bbe160b6175d31d9f23353461197cab8c7",
+  transactionHash: "0x83f5a89b29030e135aeaadab136b84ecbe7dfa9652c117969996637d89b309d6",
+  FunctionCalled: function(),
+  addOne: function(),
+  allEvents: function(),
+  getVariable1: function(),
+  minusOne: function(),
+  setVariable1: function()
+```
+
+We can now interact with the contract in geth
+```js
+> simpleexamplewithlibrary.setVariable1(999, {from: eth.accounts[0]})
+INFO [05-06|11:54:12] Submitted transaction                    fullhash=0x64bfdd9f832f233b939a613e0100597b7a8916b550d9b0b2095758b8e4944792 recipient=0xf12ac6bBe160B6175d31D9f23353461197CAb8C7
+"0x64bfdd9f832f233b939a613e0100597b7a8916b550d9b0b2095758b8e4944792"
+> INFO [05-06|11:54:12] Commit new mining work                   number=17 txs=1 uncles=0 elapsed=453.127µs
+INFO [05-06|11:54:12] Successfully sealed new block            number=17 hash=919882…190b30
+INFO [05-06|11:54:12] 🔗 block reached canonical chain          number=12 hash=bc6961…aa8391
+INFO [05-06|11:54:12] 🔨 mined potential block                  number=17 hash=919882…190b30
+INFO [05-06|11:54:12] Commit new mining work                   number=18 txs=0 uncles=0 elapsed=423.113µs
+WARN [05-06|11:54:12] Block sealing failed                     err="waiting for transactions"
+> simpleexamplewithlibrary.getVariable1()
+999
+> simpleexamplewithlibrary.addOne({from: eth.accounts[0]})
+INFO [05-06|11:54:21] Submitted transaction                    fullhash=0x9a6d1088def4733380807af3cc196db61a7fae02ca67e0295cb472cae697fcfd recipient=0xf12ac6bBe160B6175d31D9f23353461197CAb8C7
+"0x9a6d1088def4733380807af3cc196db61a7fae02ca67e0295cb472cae697fcfd"
+> INFO [05-06|11:54:21] Commit new mining work                   number=18 txs=1 uncles=0 elapsed=672.331µs
+INFO [05-06|11:54:21] Successfully sealed new block            number=18 hash=a9db36…fc18d7
+INFO [05-06|11:54:21] 🔗 block reached canonical chain          number=13 hash=9a5e48…d8ca38
+INFO [05-06|11:54:21] 🔨 mined potential block                  number=18 hash=a9db36…fc18d7
+INFO [05-06|11:54:21] Commit new mining work                   number=19 txs=0 uncles=0 elapsed=654.596µs
+WARN [05-06|11:54:21] Block sealing failed                     err="waiting for transactions"
+> simpleexamplewithlibrary.getVariable1()
+1000
+> simpleexamplewithlibrary.minusOne({from: eth.accounts[0]})
+INFO [05-06|11:54:32] Submitted transaction                    fullhash=0x16d175a6519242bde93fffbc627b7b97268be9b95f843eab664dd2548ee0702d recipient=0xf12ac6bBe160B6175d31D9f23353461197CAb8C7
+"0x16d175a6519242bde93fffbc627b7b97268be9b95f843eab664dd2548ee0702d"
+> INFO [05-06|11:54:32] Commit new mining work                   number=19 txs=1 uncles=0 elapsed=383.667µs
+INFO [05-06|11:54:32] Successfully sealed new block            number=19 hash=a34064…22fab7
+INFO [05-06|11:54:32] 🔗 block reached canonical chain          number=14 hash=988082…d8f15d
+INFO [05-06|11:54:32] 🔨 mined potential block                  number=19 hash=a34064…22fab7
+INFO [05-06|11:54:32] Commit new mining work                   number=20 txs=0 uncles=0 elapsed=457.3µs
+WARN [05-06|11:54:32] Block sealing failed                     err="waiting for transactions"
+> simpleexamplewithlibrary.getVariable1()
+999
+> simpleexamplewithlibrary.minusOne({from: eth.accounts[0]})
+INFO [05-06|11:54:37] Submitted transaction                    fullhash=0xcb9e9fe49e0b0afe8071c0e95f5749156c6959ba009c9e98a42d302e67767aa6 recipient=0xf12ac6bBe160B6175d31D9f23353461197CAb8C7
+"0xcb9e9fe49e0b0afe8071c0e95f5749156c6959ba009c9e98a42d302e67767aa6"
+> INFO [05-06|11:54:37] Commit new mining work                   number=20 txs=1 uncles=0 elapsed=350.079µs
+INFO [05-06|11:54:37] Successfully sealed new block            number=20 hash=fe7ae0…2cd431
+INFO [05-06|11:54:37] 🔗 block reached canonical chain          number=15 hash=42c30a…0f154c
+INFO [05-06|11:54:37] 🔨 mined potential block                  number=20 hash=fe7ae0…2cd431
+INFO [05-06|11:54:37] Commit new mining work                   number=21 txs=0 uncles=0 elapsed=390.243µs
+WARN [05-06|11:54:37] Block sealing failed                     err="waiting for transactions"
+> simpleexamplewithlibrary.getVariable1()
+998
+``` 
 
 
