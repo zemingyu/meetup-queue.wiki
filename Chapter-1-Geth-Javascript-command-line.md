@@ -120,7 +120,7 @@ WARN [05-06|10:28:16] Block sealing failed                     err="waiting for 
 pragma solidity ^0.4.22;
 
 // ----------------------------------------------------------------------------
-// Simple Example 1
+// Simple Example 2
 //
 // Enjoy.
 //
@@ -129,16 +129,16 @@ pragma solidity ^0.4.22;
 
 
 // ----------------------------------------------------------------------------
-// Simple Example 1
+// Simple Example 2
 // ----------------------------------------------------------------------------
-contract SimpleExampleWithNoConstructorArguments {
+contract SimpleExampleWithOneConstructorArgument {
 
     uint public variable1;
 
     event FunctionCalled(string message, uint variable1);
 
-    constructor() public {
-        variable1 = 1;
+    constructor(uint _variable1) public {
+        variable1 = _variable1;
     }
 
     function setVariable1(uint _variable1) public {
@@ -154,13 +154,16 @@ contract SimpleExampleWithNoConstructorArguments {
 
 ### Remix
 Put the smart contract into https://remix.ethereum.org
+
 Obtain the following WEB3DEPLOY js code from: Compile => detail => WEB3DEPLOY
 ```js
-var simpleexamplewithnoconstructorargumentsContract = web3.eth.contract([{"constant":false,"inputs":[{"name":"_variable1","type":"uint256"}],"name":"setVariable1","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"getVariable1","outputs":[{"name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"variable1","outputs":[{"name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"inputs":[],"payable":false,"stateMutability":"nonpayable","type":"constructor"},{"anonymous":false,"inputs":[{"indexed":false,"name":"message","type":"string"},{"indexed":false,"name":"variable1","type":"uint256"}],"name":"FunctionCalled","type":"event"}]);
-var simpleexamplewithnoconstructorarguments = simpleexamplewithnoconstructorargumentsContract.new(
+var _variable1 = /* var of type uint256 here */ ;
+var simpleexamplewithoneconstructorargumentContract = web3.eth.contract([{"constant":false,"inputs":[{"name":"_variable1","type":"uint256"}],"name":"setVariable1","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"getVariable1","outputs":[{"name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"variable1","outputs":[{"name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"inputs":[{"name":"_variable1","type":"uint256"}],"payable":false,"stateMutability":"nonpayable","type":"constructor"},{"anonymous":false,"inputs":[{"indexed":false,"name":"message","type":"string"},{"indexed":false,"name":"variable1","type":"uint256"}],"name":"FunctionCalled","type":"event"}]);
+var simpleexamplewithoneconstructorargument = simpleexamplewithoneconstructorargumentContract.new(
+   _variable1,
    {
      from: web3.eth.accounts[0], 
-     data: '0x608060405234801561001057600080fd5b506001600081905550610196806100286000396000f300608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff1680637de7beaa1461005c578063a4ff778d14610089578063c4ceb0f2146100b4575b600080fd5b34801561006857600080fd5b50610087600480360381019080803590602001909291905050506100df565b005b34801561009557600080fd5b5061009e61015b565b6040518082815260200191505060405180910390f35b3480156100c057600080fd5b506100c9610164565b6040518082815260200191505060405180910390f35b806000819055507fade72444179210bb82da9544edba4160a55c3ad14bad44204883e13ee543c5e660005460405180806020018381526020018281038252600c8152602001807f7365745661726961626c653100000000000000000000000000000000000000008152506020019250505060405180910390a150565b60008054905090565b600054815600a165627a7a7230582014739d5d19421e58fbad9ab37281ede040d47f62d57cc947c543eed52260c4e80029', 
+     data: '0x608060405234801561001057600080fd5b506040516020806101e08339810180604052810190808051906020019092919050505080600081905550506101968061004a6000396000f300608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff1680637de7beaa1461005c578063a4ff778d14610089578063c4ceb0f2146100b4575b600080fd5b34801561006857600080fd5b50610087600480360381019080803590602001909291905050506100df565b005b34801561009557600080fd5b5061009e61015b565b6040518082815260200191505060405180910390f35b3480156100c057600080fd5b506100c9610164565b6040518082815260200191505060405180910390f35b806000819055507fade72444179210bb82da9544edba4160a55c3ad14bad44204883e13ee543c5e660005460405180806020018381526020018281038252600c8152602001807f7365745661726961626c653100000000000000000000000000000000000000008152506020019250505060405180910390a150565b60008054905090565b600054815600a165627a7a7230582095960169b7c2f7812ade83857363c051a9d7df9ca20f39a7cfe775572b0b11040029', 
      gas: '4700000'
    }, function (e, contract){
     console.log(e, contract);
@@ -169,5 +172,45 @@ var simpleexamplewithnoconstructorarguments = simpleexamplewithnoconstructorargu
     }
  })
 ```
+
+Copy this into an editor and replace ```_variable1 = /* var of type uint256 here */ ;``` with ```_variable1 = 999;```
+
+Now, copy the code into the Geth JS console and it's mined instantly.
+```js
+INFO [05-06|10:51:23] Submitted contract creation              fullhash=0x1683eea3187db67d3b840fa79f2c3a087c89502faefaeb9c1f5922cc2b28ebc2 contract=0x51fb1b25b54d01e4e052577A4134301c586edAD6
+null [object Object]
+INFO [05-06|10:51:23] Commit new mining work                   number=9 txs=1 uncles=0 elapsed=498.521µs
+INFO [05-06|10:51:23] Successfully sealed new block            number=9 hash=9d73b3…485cf7
+INFO [05-06|10:51:23] 🔗 block reached canonical chain          number=4 hash=4e4176…22b9d0
+INFO [05-06|10:51:23] 🔨 mined potential block                  number=9 hash=9d73b3…485cf7
+INFO [05-06|10:51:23] Commit new mining work                   number=10 txs=0 uncles=0 elapsed=442.398µs
+WARN [05-06|10:51:23] Block sealing failed                     err="waiting for transactions"
+undefined
+```
+Examine the transaction details
+```js
+> eth.getTransaction("0x1683eea3187db67d3b840fa79f2c3a087c89502faefaeb9c1f5922cc2b28ebc2")
+{
+  blockHash: "0x9d73b3beafa8bfb22d5144b922b3d38417696d492733f40d1ac67bc0f4485cf7",
+  blockNumber: 9,
+  from: "0x1c8be987ba6304e50ed20decf99beaf5ce7aaced",
+  gas: 4700000,
+  gasPrice: 1,
+  hash: "0x1683eea3187db67d3b840fa79f2c3a087c89502faefaeb9c1f5922cc2b28ebc2",
+  input: "0x608060405234801561001057600080fd5b506040516020806101e08339810180604052810190808051906020019092919050505080600081905550506101968061004a6000396000f300608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff1680637de7beaa1461005c578063a4ff778d14610089578063c4ceb0f2146100b4575b600080fd5b34801561006857600080fd5b50610087600480360381019080803590602001909291905050506100df565b005b34801561009557600080fd5b5061009e61015b565b6040518082815260200191505060405180910390f35b3480156100c057600080fd5b506100c9610164565b6040518082815260200191505060405180910390f35b806000819055507fade72444179210bb82da9544edba4160a55c3ad14bad44204883e13ee543c5e660005460405180806020018381526020018281038252600c8152602001807f7365745661726961626c653100000000000000000000000000000000000000008152506020019250505060405180910390a150565b60008054905090565b600054815600a165627a7a7230582095960169b7c2f7812ade83857363c051a9d7df9ca20f39a7cfe775572b0b110400290000000000000000000000000000000000000000000000000000000000000**3e7**",
+  nonce: 7,
+  r: "0x825f01a0f1a9ef383258328cc13723a2f0a168e25f9cbd4558ac697d68cd0ef2",
+  s: "0x34f16eee7ecc585ab03148ff7bb6b9ae55cde0f1bd1eb790e3a3425d639e414e",
+  to: null,
+  transactionIndex: 0,
+  v: "0xa95",
+  value: 0
+}
+```
+Note the "3e7" at the end of the input is just the 999 we specified for ```_variable1```
+3E7 = (3 × 16²) + (14 × 16¹) + (7 × 16⁰) = 999
+
+
+
 
 
