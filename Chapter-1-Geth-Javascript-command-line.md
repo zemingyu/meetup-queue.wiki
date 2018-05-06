@@ -269,6 +269,25 @@ We can also check this using ```web3.toDecimal()```:
 999
 ```
 
+We can get and set variable1 by calling the functions inside the contract.
+
+```js
+> simpleexamplewithoneconstructorargument.getVariable1()
+999
+> simpleexamplewithoneconstructorargument.setVariable1(888, {from: eth.accounts[0]})
+INFO [05-06|11:31:00] Submitted transaction                    fullhash=0x40bce16a6eb10e4d8e021bd8c7eb85833c106d5b3a01111d9425753fc1c6461e recipient=0x063680778650D59DB32659F20C8696f33becDc6A
+"0x40bce16a6eb10e4d8e021bd8c7eb85833c106d5b3a01111d9425753fc1c6461e"
+> INFO [05-06|11:31:00] Commit new mining work                   number=11 txs=1 uncles=0 elapsed=433.345µs
+INFO [05-06|11:31:00] Successfully sealed new block            number=11 hash=d19395…9f48e5
+INFO [05-06|11:31:00] 🔗 block reached canonical chain          number=6  hash=108e1a…29d186
+INFO [05-06|11:31:00] 🔨 mined potential block                  number=11 hash=d19395…9f48e5
+INFO [05-06|11:31:00] Commit new mining work                   number=12 txs=0 uncles=0 elapsed=541.892µs
+WARN [05-06|11:31:00] Block sealing failed                     err="waiting for transactions"
+> simpleexamplewithoneconstructorargument.getVariable1()
+888
+> simpleexamplewithoneconstructorargument.variable1()
+888
+```
 
 
 
