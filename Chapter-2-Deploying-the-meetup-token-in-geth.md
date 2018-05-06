@@ -1,325 +1,480 @@
 Solidity code
 ```js
-// const Web3 = require('web3');
-// const web3 = new Web3(ganache.provider());
-const moment = require('moment');
-
-var MeetupBase = artifacts.require("./MeetupBase.sol");
-var meetupBaseInstance;
+pragma solidity ^0.4.19;
 
 
-const timeTravel = function (time) {
-  return new Promise((resolve, reject) => {
-    web3.currentProvider.sendAsync({
-      jsonrpc: "2.0",
-      method: "evm_increaseTime",
-      params: [time], // 86400 is num seconds in day
-      id: new Date().getTime()
-    }, (err, result) => {
-      if(err){ return reject(err) }
-      return resolve(result)
-    });
-  })
+// Based on https://github.com/axiomzen/cryptokitties-bounty/blob/master/contracts/KittyAccessControl.sol
+contract MeetupAccessControl {
+
+  // The addresses of the accounts (or contracts) that can execute actions within each roles.
+  address public organiserAddress;
+  address public assistantAddress_1;
+  address public assistantAddress_2;
+  bool paused = false;
+
+  /// Access modifier for organiser-only functionality
+  modifier onlyOrganiser() {
+      require(msg.sender == organiserAddress);
+      _;
+  }
+
+  /// Access modifier for organiser-only functionality
+  modifier onlyAssistant() {
+      require(
+        msg.sender == organiserAddress ||
+        msg.sender == assistantAddress_1 ||
+        msg.sender == assistantAddress_2
+      );
+      _;
+  }
+
+  /// @dev Assigns a new address to act as the assistant. Only available to the current CEO.
+  /// @param _newAssistant The address of the new assistant
+  function setAssistant_1(address _newAssistant) public onlyAssistant {
+      require(_newAssistant != address(0));
+
+      assistantAddress_1 = _newAssistant;
+  }
+
+  /// @dev Assigns a new address to act as the assistant. Only available to the current CEO.
+  /// @param _newAssistant The address of the new assistant
+  function setAssistant_2(address _newAssistant) public onlyAssistant {
+      require(_newAssistant != address(0));
+
+      assistantAddress_2 = _newAssistant;
+  }
+
+
+  /// @dev Assigns a new address to act as the organiser. Only available to the current organiser.
+  /// @param _newOrganiser The address of the new organiser
+  function setOrganiser(address _newOrganiser) public onlyOrganiser {
+      require(_newOrganiser != address(0));
+
+      organiserAddress = _newOrganiser;
+  }
+
+  /// @dev Modifier to allow actions only when the contract IS NOT paused
+  modifier whenNotPaused() {
+      require(!paused);
+      _;
+  }
+
+  /// @dev Modifier to allow actions only when the contract IS paused
+  modifier whenPaused {
+      require(paused);
+      _;
+  }
+
+  /// @dev Called by any "assistant" role to pause the contract. Used only when
+  ///  a bug or exploit is detected and we need to limit damage.
+  function pause() public onlyAssistant whenNotPaused {
+      paused = true;
+  }
+
+  /// @dev Unpauses the smart contract. Can only be called by the CEO, since
+  ///  one reason we may pause the contract is when CFO or COO accounts are
+  ///  compromised.
+  function unpause() public onlyOrganiser whenPaused {
+      // can't unpause if contract was upgraded
+      paused = false;
+  }
+
 }
-//To add some time, just use this:
-// await timeTravel(86400 * 3) //3 days later
 
 
-// Convert string to datetime
-// datetimeStr must be in this format: '17-09-2013 10:08'
-const parseDateTime = function (dateTimeStr) {
-  var dateTimeParts = dateTimeStr.split(' '),
-      timeParts = dateTimeParts[1].split(':'),
-      dateParts = dateTimeParts[0].split('-'),
-      dateTime;
-  dateTime = new Date(dateParts[2], parseInt(dateParts[1], 10) - 1, dateParts[0], timeParts[0], timeParts[1]);
-  return dateTime.getTime()/1000; // convert to seconds
-}
+contract MeetupBase is MeetupAccessControl {
+    /*** EVENTS ***/
+
+    // @dev The Creation event is fired whenever a new meetup event comes into existence. 
+    //      These meetup events are created by event organiser or assistants 
+    event MeeupEventCreated(uint64 startTime, uint8 maxCapacity);
+    event UserCreated(uint64 userCreateTime, uint256 userId, bytes32 userName);
 
 
-const getMeetupRegisterdUsers = async () => {
+    // /*** DATA TYPES ***/
 
-  // console.log("Registered User Addresses: ")
-  // console.log(_registrationList);
-  console.log("Registered Users Names: ")            
-  console.log(_registeredUserNames.map(
-    (x) => {return web3.toAscii(x).replace(/\u0000/g, '')}));      
-  // console.log(_registeredUserNames.map(
-  //   (x) => {return web3.toUtf8(x)}));      
+    struct Meetup {
+        // The timestamp from the block when the meetup event is created.
+        uint64 createTime;
 
-}
+        // The timestamp from the block when the meetup event is scheduled to start.
+        uint64 startTime;
 
-const getUserHelper = async (id) => {
-  let attrs = await meetupBaseInstance.getUser(id);
-  return {
-    userCreateTime: moment.unix(attrs[0].toNumber()).format('dddd, MMMM Do, YYYY h:mm:ss A'),
-    userAddress: attrs[1],
-    userName: web3.toAscii(attrs[2]).replace(/\u0000/g, ''),
-    userPoints: attrs[3].toNumber(),
-    hasDeregistered: attrs[4]
-  };    
-}
+        // Capacity of the meeting.
+        uint8 maxCapacity;
 
-contract('MeetupBase', function([admin, organiser, assistant1, assistant2, 
-                                 presenter1, attendee1, anyone]) {
+        // User ID of the presenters.
+        // uint256[] presenters;
+
+        // User ID of people who register for the event.
+        // Only the top maxCapacity people will be able to enter.
+        // The rest will be on the waiting list.
+        // uint256[] registrationList;
+
+        // bytes32[] registeredUserNames;
+    }
+
+    struct User {
+        uint64 userCreateTime;
+        address userAddress;
+        bytes32 userName;
+        // uint256 userPoints;
+        bool hasDeregistered;                
+    }
+
+    /*** STORAGE ***/
+
+    /// @dev An array containing the Meetup struct for all Meetups in existence. 
+    Meetup[] public meetups;
+
+    User[] public users;
+
+    /// @dev A mapping from user address to points
+    // mapping (address => uint256) public addressToPoints;
+
+    // Here we store the names. Make it public to automatically generate an
+    // accessor function named 'users' that takes a fixed-length string as argument.
+    mapping (bytes32 => address) public userToAddress;
+    mapping (address => bytes32) public addressToUser;
+
+    // /// @dev An array containing food options
+    // bytes32[] public foodOptions;
+    // // Mapping from food name to number of votes
+    // mapping (bytes32 => uint8) public foodToVotes;
+
+
+
+
+    // Initialise contract with the owner taking all three roles
+    // These can later be transferred to the right person
+    function MeetupBase() public {
+        organiserAddress = msg.sender;
+        assistantAddress_1 = msg.sender;
+        assistantAddress_2 = msg.sender;
+        // foodOptions = [bytes32("nothing"), "pizza", "sushi", "salad", "burito", "subway"];
+    }
+
+
+    function createUser(bytes32 _userName) public returns (uint256) {
+        require(msg.sender != 0 && _userName != "");
+
+        User memory _user = User({
+            userCreateTime: uint64(now),
+            userAddress: msg.sender,
+            userName: _userName,
+            // userPoints: 100,
+            hasDeregistered: false  
+        });
+
+        uint256 userId = users.push(_user) - 1 ;
+        UserCreated(uint64(now), userId, _userName);
+        return userId;
+    }
+
+    // function deregisterUser(uint256 _id) public returns (bool) {
+    //     require(users[_id].userAddress == msg.sender);        
+    //     users[_id].hasDeregistered = true;
+    // }
+
+    /// @notice Returns all the relevant information about a specific user.
+    /// @param _id The ID of the user of interest.
+    function getUser(uint256 _id)
+        public
+        view
+        returns (
+        uint64 userCreateTime,
+        address userAddress,
+        bytes32 userName,
+        // uint256 userPoints,
+        bool hasDeregistered
+    ) {
+        User storage user = users[_id];
+        
+        userCreateTime = user.userCreateTime;
+        userAddress = user.userAddress;
+        userName = user.userName;
+        // userPoints = user.userPoints;
+        hasDeregistered = user.hasDeregistered;        
+    }
+
+    // Register the provided name with the caller address.
+    // Also, we don't want them to register "" as their name.
+    function registerUser(bytes32 name) public {
+        // require(
+        //     msg.sender == userToAddress[name] ||
+        //     msg.sender == organiserAddress ||
+        //     msg.sender == assistantAddress_1 ||
+        //     msg.sender == assistantAddress_2
+        // );
+        
+        if(userToAddress[name] == 0 && name != ""){
+            addressToUser[msg.sender] = name;
+            userToAddress[name] = msg.sender;            
+            // addressToPoints[msg.sender] = 100;
+        }
+    }
+
+    // Deregister the provided name with the caller address.
+    // Only user him/herself or assistants can deregister a user
+    function deregisterUser(bytes32 name) public onlyAssistant {        
+        // require(
+        //     msg.sender == users[name] ||
+        //     msg.sender == organiserAddress ||
+        //     msg.sender == assistantAddress_1 ||
+        //     msg.sender == assistantAddress_2
+        // );
+        if(userToAddress[name] != 0 && name != ""){
+            addressToUser[msg.sender] = "";
+            userToAddress[name] = 0x0;
+        }
+    }
+
+  //   function addFoodOption(bytes32 _food) public onlyAssistant {
+  //       require(_food != '');
+
+  //       // Can't add the same food twice
+  //       for (uint i = 0; i < foodOptions.length; i++) {
+  //           if (foodOptions[i] == _food) {
+  //               revert();
+  //           }
+  //       }
+
+  //       foodOptions.push(_food);
+  //   }
+
+  //   function removeFoodOption(bytes32 _food) public onlyAssistant {
+  //       require(_food != '' && _food != 'nothing');
+
+  //       // Has to be in the food option list to be removed
+  //       bool isListedFood = false;
+  //       for (uint i = 0; i < foodOptions.length; i++) {
+  //           if (foodOptions[i] == _food) {
+  //               isListedFood = true;
+
+  //               // can't remove the food option if there's only one option left!
+  //               if (foodOptions.length > 1) {
+  //                   // shift the last entry to the deleted entry
+  //                   foodOptions[i] = foodOptions[foodOptions.length-1];                    
+
+  //                   // delete the last entry
+  //                   delete(foodOptions[foodOptions.length-1]);                    
+
+  //                   // update length
+  //                   foodOptions.length--;                    
+  //               }                
+  //           }
+  //       }      
+  //       require(isListedFood);
+  //   }
+
+  //   /// @dev Computes the winning food option taking all
+  //   /// previous votes into account.
+  //   function getWinningFood() public view
+  //           returns (bytes32 winningFood_)
+  //   {
+  //       uint winningVoteCount = 0;
+  //       for (uint p = 0; p < foodOptions.length; p++) {
+  //           if (foodOptions[p] != "nothing" &&
+  //               foodToVotes[foodOptions[p]] > winningVoteCount) {
+  //               winningVoteCount = foodToVotes[foodOptions[p]];
+  //               winningFood_ = foodOptions[p];
+  //           }
+  //       }
+  //   }
+
+  //   /// @dev Clear food votes in preparation for the next round of voting    
+  //   function clearFoodVotes() public onlyAssistant             
+  //   {        
+  //       for (uint p = 0; p < foodOptions.length; p++) {
+  //           foodToVotes[foodOptions[p]] = 0;            
+  //       }
+  //   }
+
+    // @param _timeUntilMeetup Time until the scheduled meeting start time
+    // @param _maxCapacity Maximum capacity of the meeting.
+    // @param _presenters Addresses of presenters.
+    // @param _food food voted by the creator
+    function createMeetup (            
+        uint64 _startTime,        
+        uint8 _maxCapacity
+        // uint256[] _presenters
+        // bytes32 _food
+    )
+        public
+        onlyAssistant() 
+        returns (uint256)
+    {
+        // // Check if the food option is valid
+        // bool isValidFood = false;
+        // require(_food != '');
+        // for (uint j = 0; j < foodOptions.length; j++) {
+        //     if (foodOptions[j] == _food) {
+        //         isValidFood = true;
+        //     }
+        // }
+        // require(isValidFood);
+
+        // foodToVotes[_food] += 1;
+
+
+        // Can't create a meetup in the past
+        require(uint64(_startTime) > uint64(now));
+
+        // Must have at least 1 extra spot
+        // require(_maxCapacity > _presenters.length);
+
+        // // uint256[] memory _registrationList = _presenters;
+        // uint256[] memory _registrationList = new uint256[](_maxCapacity);
+        // // bytes32[] memory _registeredUserNames = new bytes32[](_presenters.length);
+        // bytes32[] memory _registeredUserNames = new bytes32[](_maxCapacity);
+
+        // Map address to names
+        // for (uint i = 0; i < _presenters.length; i++) {
+        //     // _registeredUserNames[i] = addressToUser[_presenters[i]];
+        //     _registeredUserNames[i] = users[_presenters[i]].userName;
+        // }        
+
+        
+        Meetup memory _meetup = Meetup({            
+            createTime: uint64(now),
+            startTime: uint64(_startTime),
+            maxCapacity: _maxCapacity
+            // presenters: _presenters,
+            // registrationList: _registrationList,
+            // registeredUserNames: _registeredUserNames            
+        });
+
+        uint256 newMeetupId = meetups.push(_meetup) - 1 ;
+
+        // emit the meetup event creation event
+        MeeupEventCreated(_startTime, _maxCapacity);
+
+        return newMeetupId;
+    }
+
+
+//   function getPresenters(uint i) public view returns (uint256[]){
+//     return meetups[i].presenters;
+//   }
+
+    // function getRegistrationList(uint i) public view returns (uint256[]){
+    //     return meetups[i].registrationList;
+    // }
+
+    // function getRegisteredUserNames(uint i) public view returns (bytes32[]){
+    //     return meetups[i].registeredUserNames;
+    // }
+
+    // function getFoodOptionCount() public view returns (uint256) {
+    //     return foodOptions.length;
+    // }
+
+
+    function getUserId() internal view returns (uint256) {
+      bool isValidUser = false;
+      uint256 userId;
+      for (uint i = 0; i < users.length; i++) {
+        if (users[i].userAddress == msg.sender && 
+          users[i].hasDeregistered == false) {
+          isValidUser = true;
+          userId = i;
+        }
+      }  
+      require(isValidUser);
+
+      return userId;
+    }
+    
+    // // function joinNextMeetup(bytes32 _food)
+    // function joinNextMeetup()
+    //     public                
+    //     // returns (bool)
+    // {
+    //     // require(userToAddress[_userName] == msg.sender);
+    //     // require(userToAddress[_userName] != address(0));        
+    //     // require(addressToUser[msg.sender] > 0);        
+    //     uint256 _userId = getUserId();
+
+    //     // Check if the food option is valid
+    //     // bool isValidFood = false;
+    //     // require(_food != '');
+    //     // for (uint j = 0; j < foodOptions.length; j++) {
+    //     //     if (foodOptions[j] == _food) {
+    //     //         isValidFood = true;
+    //     //     }
+    //     // }
+    //     // require(isValidFood);
+
+    //     // foodToVotes[_food] += 1;
+
+    //     uint256 _meetupId = meetups.length - 1;
+    //     Meetup storage _meetup = meetups[_meetupId];
+
+    //     // Can't join a meetup that has already started.
+    //     require(now < _meetup.startTime);        
+
+    //     // Can't join twice
+    //     for (uint i = 0; i < _meetup.registrationList.length; i++) {
+    //         if (_meetup.registrationList[i] == _userId) {
+    //             revert();
+    //         }
+    //     }      
+
+    //     // bytes32 _userName = addressToUser[msg.sender];
+    //     bytes32 _userName = users[_userId].userName;
+    //     _meetup.registrationList.push(_userId);
+    //     _meetup.registeredUserNames.push(_userName);
+
+    //     // deduct deposit
+    //     // addressToPoints[msg.sender] = addressToPoints[msg.sender] - 50;
+
+    // }
+
+    // function leaveNextMeetup ()
+    //     public           
+    //     // returns (bool)
+    // {
+    //     // Can't leave a meetup that has already started.
+    //     require(now < _meetup.startTime);        
+
+    //     // Have to be a registered user
+    //     // require(addressToUser[msg.sender] > 0);        
+    //     uint256 _userId = getUserId();
+
+    //     uint256 _meetupId = meetups.length - 1;
+    //     Meetup storage _meetup = meetups[_meetupId];
+
+    //     // Have to be registered to leave
+    //     bool hasJoined = false;
+    //     for (uint i = 0; i < _meetup.registrationList.length; i++) {
+    //         if (_meetup.registrationList[i] == _userId) {
+    //             hasJoined = true;
+
+    //             // can't leave the meetup if there's only one person!
+    //             if (_meetup.registrationList.length > 1) {
+    //                 // shift the last entry to the deleted entry
+    //                 _meetup.registrationList[i] = _meetup.registrationList[_meetup.registrationList.length-1];
+    //                 _meetup.registeredUserNames[i] = _meetup.registeredUserNames[_meetup.registrationList.length-1];
+
+    //                 // delete the last entry
+    //                 delete(_meetup.registrationList[_meetup.registrationList.length-1]);
+    //                 delete(_meetup.registeredUserNames[_meetup.registrationList.length-1]);
+
+    //                 // update length
+    //                 _meetup.registrationList.length--;
+    //                 _meetup.registeredUserNames.length--;
+    //             }                
+    //         }
+    //     }      
+    //     require(hasJoined);
+    // }
+
+    function getMeetupCount () public view returns (uint256) {
+        return meetups.length;
+    }
   
-  beforeEach('setup contract for each test', async function () {
-    // transfer roles
-    meetupBaseInstance = await MeetupBase.new();    
-    await meetupBaseInstance.setOrganiser(organiser, {from: admin});    
-    await meetupBaseInstance.setAssistant_1(assistant1, {from: admin});    
-    await meetupBaseInstance.setAssistant_2(assistant2, {from: admin});    
 
-    // create users
-    await meetupBaseInstance.createUser("Zeming Yu", {from: admin});
-    await meetupBaseInstance.createUser("BokkyPooBah", {from: organiser});      
-    await meetupBaseInstance.createUser("David Lim", {from: assistant1});      
-    await meetupBaseInstance.createUser("James Zaki", {from: assistant2});      
-    await meetupBaseInstance.createUser("Sanjev Sunder", {from: presenter1});      
-    await meetupBaseInstance.createUser("Andrew", {from: attendee1});         
-
-    // setup an event for testing
-    dateTimeStr = '22-06-2019 14:16';
-
-    beforeCount = await meetupBaseInstance.getMeetupCount();
-    await meetupBaseInstance.createMeetup(parseDateTime(dateTimeStr), 10, [1, 4], "pizza", {from: organiser});
-    afterCount = await meetupBaseInstance.getMeetupCount();
-    assert.equal(beforeCount.toNumber(), afterCount.toNumber()-1);
-
-  });
-
-  describe('Initial meetup setup', async () => {
-    it('has initial organiser and assistants', async () => {
-      assert.equal(await meetupBaseInstance.organiserAddress(), organiser);
-      assert.equal(await meetupBaseInstance.assistantAddress_1(), assistant1);
-      assert.equal(await meetupBaseInstance.assistantAddress_2(), assistant2);
-    });
-
-    it('can deregister a user', async () => {
-      userAttr = await getUserHelper(5);      
-      assert.equal(userAttr.userName, "Andrew");
-      assert.equal(userAttr.hasDeregistered, false);
-      await meetupBaseInstance.deregisterUser(5, {from: attendee1});      
-      userAttr = await getUserHelper(5);      
-      assert.equal(userAttr.hasDeregistered, true);            
-    })
-
-  });
-
-
-  describe('Food option admin', async () => {
-    it('can display food options', async () => {
-      foodOptionCount = await meetupBaseInstance.getFoodOptionCount.call();      
-
-      var expectedFoodOptions = ['nothing', 'pizza', 'sushi', 'salad', 'burito', 'subway'];
-      for (i = 0; i < foodOptionCount; i++) { 
-        // console.log(await meetupBaseInstance.foodOptions(i));        
-        // console.log(web3.toAscii(await meetupBaseInstance.foodOptions(i)));
-        assert.equal(web3.toAscii(await meetupBaseInstance.foodOptions(i)).replace(/\u0000/g, ''), 
-          expectedFoodOptions[i]);
-      }      
-    });
-
-    it('can add food options', async () => {     
-      await meetupBaseInstance.addFoodOption("noodle", {from: organiser});    
-
-      foodOptionCount = await meetupBaseInstance.getFoodOptionCount.call();      
-      var expectedFoodOptions = ['nothing', 'pizza', 'sushi', 'salad', 'burito', 'subway', 'noodle'];
-      for (i = 0; i < foodOptionCount; i++) { 
-        assert.equal(web3.toAscii(await meetupBaseInstance.foodOptions(i)).replace(/\u0000/g, ''), 
-          expectedFoodOptions[i]);
-      }      
-    });
-
-    it('can remove food options', async () => {     
-      await meetupBaseInstance.removeFoodOption("pizza", {from: organiser});    
-
-      foodOptionCount = await meetupBaseInstance.getFoodOptionCount.call();      
-      var expectedFoodOptions = ['nothing', 'subway', 'sushi', 'salad', 'burito'];
-      for (i = 0; i < foodOptionCount; i++) { 
-        assert.equal(web3.toAscii(await meetupBaseInstance.foodOptions(i)).replace(/\u0000/g, ''), 
-          expectedFoodOptions[i]);
-      }      
-    });
-  });
-
-
-  describe('Meetup events', async () => {
-
-    it('can create 1 meetup event', async () => {
-      dateTimeStr = '22-06-2019 14:16';
-      dateTimeStr2 = moment.unix(parseDateTime(dateTimeStr)).format('dddd, MMMM Do, YYYY h:mm:ss A');
-
-      // console.log(parseDateTime(dateTimeStr));
-      // console.log(dateTimeStr2);
-      // console.log(parseDateTime('22-03-2018 10:15').toString());// This only works in a webpage
-
-      beforeCount = await meetupBaseInstance.getMeetupCount();
-      // await timeTravel(86400 * 1); //9 days later
-      // await web3.currentProvider.send({jsonrpc: "2.0", method: "evm_mine", params: [], id: 0});
-      await meetupBaseInstance.createMeetup(parseDateTime(dateTimeStr), 3, [0, 1], "pizza", {from: organiser});
-      afterCount = await meetupBaseInstance.getMeetupCount();
-      assert.equal(beforeCount.toNumber(), afterCount.toNumber()-1);
-
-      // console.log(await meetupBaseInstance.meetups.call(0))
-    });
-
-    it('forbids setting up a meetup event in the past', async () => {
-      dateTimeStr = '22-03-2018 14:16';
-      dateTimeStr2 = moment.unix(parseDateTime(dateTimeStr)).format('dddd, MMMM Do, YYYY h:mm:ss A');
-
-      try {
-        await meetupBaseInstance.createMeetup(parseDateTime(dateTimeStr), 3, [0, 1], "pizza", {from: organiser});
-        assert(false);
-      } catch (err) {
-        assert(err);
-      }      
-    });
-
-    it('allows people to join the meetup event', async () => {
-      // mt = (await meetupBaseInstance.meetups.call(0));
-      // console.log(mt);
-
-      // _presenters = (await meetupBaseInstance.getPresenters.call(0));
-      // console.log("List of presenters: " + _presenters);
-
-      // Before registering users
-      console.log("BEFORE...")
-      _registrationList = (await meetupBaseInstance.getRegistrationList.call(0));
-      _registeredUserNames = (await meetupBaseInstance.getRegisteredUserNames.call(0));
-      getMeetupRegisterdUsers(0);
-
-      // Register users
-      await meetupBaseInstance.joinNextMeetup("pizza", {from: admin});
-      // await meetupBaseInstance.joinNextMeetup({from: anyone}); //Fails as anyone is not registered
-
-      // After registering users
-      console.log("AFTER...")
-      _registrationList = (await meetupBaseInstance.getRegistrationList.call(0));
-      _registeredUserNames = (await meetupBaseInstance.getRegisteredUserNames.call(0));
-      getMeetupRegisterdUsers(0);
-      
-    });
-
-    it('allows people to join and leave the meetup event', async () => {
-      // Before registering users
-      console.log("BEFORE...")
-      _registrationList = (await meetupBaseInstance.getRegistrationList.call(0));
-      _registeredUserNames = (await meetupBaseInstance.getRegisteredUserNames.call(0));
-      getMeetupRegisterdUsers(0);
-
-      // Register users
-      await meetupBaseInstance.joinNextMeetup("pizza", {from: admin});
-      // await meetupBaseInstance.joinNextMeetup({from: anyone}); //Fails as anyone is not registered
-
-      // After registering users
-      console.log("AFTER Joining...")
-      _registrationList = (await meetupBaseInstance.getRegistrationList.call(0));
-      _registeredUserNames = (await meetupBaseInstance.getRegisteredUserNames.call(0));
-      getMeetupRegisterdUsers(0);
-
-      // Leave
-      await meetupBaseInstance.leaveNextMeetup({from: admin});
-      await meetupBaseInstance.leaveNextMeetup({from: organiser});
-      // await meetupBaseInstance.leaveNextMeetup({from: presenter1}); //last person is not allowed to leave
-      
-      
-      // After leaving
-      console.log("AFTER Leaving...")
-      _registrationList = (await meetupBaseInstance.getRegistrationList.call(0));
-      _registeredUserNames = (await meetupBaseInstance.getRegisteredUserNames.call(0));
-      getMeetupRegisterdUsers(0);
-
-      
-    });
-
-    it('can find the winning food option', async () => {
-      await meetupBaseInstance.joinNextMeetup("nothing", {from: admin});
-      // await meetupBaseInstance.joinNextMeetup("pizza", {from: organiser}); //Can't join twice
-      await meetupBaseInstance.joinNextMeetup("sushi", {from: assistant1});
-      await meetupBaseInstance.joinNextMeetup("sushi", {from: assistant2});
-      await meetupBaseInstance.joinNextMeetup("nothing", {from: attendee1});
-
-      winningFood = web3.toAscii(await meetupBaseInstance.getWinningFood({from: admin})).replace(/\u0000/g, '');
-      console.log(winningFood);
-
-    });
-
-    it('can clear food option votes to prepare for the next round of voting', async () => {
-      await meetupBaseInstance.joinNextMeetup("pizza", {from: admin});
-      winningFood = web3.toAscii(await meetupBaseInstance.getWinningFood({from: admin})).replace(/\u0000/g, '');
-      console.log("1st round winner: " + winningFood);
-
-      await meetupBaseInstance.clearFoodVotes({from: organiser});
-
-      await meetupBaseInstance.joinNextMeetup("sushi", {from: assistant1});
-      await meetupBaseInstance.joinNextMeetup("sushi", {from: assistant2});
-      await meetupBaseInstance.joinNextMeetup("nothing", {from: attendee1});
-
-      winningFood = web3.toAscii(await meetupBaseInstance.getWinningFood({from: admin})).replace(/\u0000/g, '');
-      console.log("2nd round winner: " + winningFood);
-    });
-
-  });
-});
-
-
-
-
-  // describe('Initial meetup setup', () => {
-  //   it('can register Zeming Yu', async () => {
-  //     await meetupBaseInstance.registerUser("Zeming Yu", {from: admin});      
-  //     assert.equal(await meetupBaseInstance.userToAddress.call("Zeming Yu"), admin);
-  //   });
-
-  //   it('can register BokkyPooBah', async () => {
-  //     await meetupBaseInstance.registerUser("BokkyPooBah", {from: organiser});      
-  //     assert.equal(await meetupBaseInstance.userToAddress.call("BokkyPooBah"), organiser);
-  //   });
-
-  //   it('can register David Lim', async () => {
-  //     await meetupBaseInstance.registerUser("David Lim", {from: assistant1});      
-  //     assert.equal(await meetupBaseInstance.userToAddress.call("David Lim"), assistant1);
-  //   });
-
-  //   it('can register James Zaki', async () => {
-  //     await meetupBaseInstance.registerUser("James Zaki", {from: assistant2});      
-  //     assert.equal(await meetupBaseInstance.userToAddress.call("James Zaki"), assistant2);
-  //   });
-
-  //   it('can register Sanjev Sunder', async () => {
-  //     await meetupBaseInstance.registerUser("Sanjev Sunder", {from: presenter1});      
-  //     assert.equal(await meetupBaseInstance.userToAddress.call("Sanjev Sunder"), presenter1);
-  //   });
-
-  //   it('can register Andrew', async () => {      
-  //     await meetupBaseInstance.registerUser("Andrew", {from: attendee1});      
-  //     assert.equal(await meetupBaseInstance.userToAddress.call("Andrew"), attendee1);
-  //   });
-
-  //   it('allows assistants to deregister Zeming Yu', async () => {
-  //     await meetupBaseInstance.deregisterUser("Zeming Yu", {from: organiser});      
-  //     assert.equal(await meetupBaseInstance.userToAddress.call("Zeming Yu"), 0x0);
-  //   });
-  // });
-
-
-// var MeetupBase = artifacts.require("./MeetupBase.sol");
-// contract('MeetupBase', function(accounts) {
-
-//   it("...can register user.", function() {
-//     return MeetupBase.deployed().then(function(instance) {
-//       meetupBaseInstance = instance;
-
-//       return meetupBaseInstance.registerUser("Alice", {from: accounts[0]});
-//     }).then(function() {
-//       return meetupBaseInstance.userToAddress.call("Alice")
-//     }).then(function(reg_addr) {
-//       assert.equal(reg_addr, accounts[0], "The user 'Alice' was not registered.");
-//     });
-//   });
-
-// });
+}
 ```
 
 Paste this into Remix
