@@ -1,0 +1,173 @@
+# Getting started
+
+Launch a local testnet
+```js
+ geth --dev console
+```
+Examine account 0
+```js
+> eth.accounts[0]
+"0xe0c23f050745988088ebfe006d8e7c2092cbf9c3"
+```
+
+There are a lot of ETH in account 0
+```js
+> eth.getBalance(eth.accounts[0])
+1.15792089237316195423570985008687907853269984665640564039457584007913129639927e+77
+> web3.fromWei(eth.getBalance(eth.accounts[0]), "ether")
+1.15792089237316195423570985008687907853269984665640564039457584007913129639927e+59
+```
+
+ETH balances are stored as BigNumber objects. We can create these using the BigNumber constructor
+```js
+> new BigNumber('115792089237316195423570985008687907853269984665640564038223584007913129639927')
+1.15792089237316195423570985008687907853269984665640564038223584007913129639927e+77
+```
+
+There is no account 1, but we can create one with a password 1234
+```js
+> eth.accounts[1]
+undefined
+> personal.newAccount("1234")
+"0xbe861f4c4d9b2c800e5a6066ca497c1d82a3efb8"
+```
+We now have two accounts
+```js
+> eth.accounts
+["0xe0c23f050745988088ebfe006d8e7c2092cbf9c3", "0xbe861f4c4d9b2c800e5a6066ca497c1d82a3efb8"]
+```
+
+Let's send 1234 ETH to account 1
+```js
+> var tx = eth.sendTransaction({from: eth.accounts[0], to: eth.accounts[1], value: web3.toWei(1234, "ether")})
+INFO [05-05|19:55:31] Submitted transaction                    fullhash=0x8904f6132fc30b71f7f5d55f8c5b1452ecd96fe380034775672e1cda2e6b24e2 recipient=0xbe861F4C4d9b2C800e5A6066Ca497C1d82A3EfB8
+undefined
+> INFO [05-05|19:55:31] Commit new mining work                   number=1 txs=1 uncles=0 elapsed=505.64µs
+INFO [05-05|19:55:31] Successfully sealed new block            number=1 hash=92b9e5…e9118e
+INFO [05-05|19:55:31] 🔨 mined potential block                  number=1 hash=92b9e5…e9118e
+INFO [05-05|19:55:31] Commit new mining work                   number=2 txs=0 uncles=0 elapsed=727.775µs
+WARN [05-05|19:55:31] Block sealing failed                     err="waiting for transactions"
+```
+
+The transaction hash is returned
+```js
+> tx
+"0x8904f6132fc30b71f7f5d55f8c5b1452ecd96fe380034775672e1cda2e6b24e2"
+```
+Let's get the transaction details
+```js
+> eth.getTransaction(tx)
+{
+  blockHash: "0x92b9e54872bddd2433de085863d5e35476744c872a284c769c8f9368eee9118e",
+  blockNumber: 1,
+  from: "0xe0c23f050745988088ebfe006d8e7c2092cbf9c3",
+  gas: 90000,
+  gasPrice: 1,
+  hash: "0x8904f6132fc30b71f7f5d55f8c5b1452ecd96fe380034775672e1cda2e6b24e2",
+  input: "0x",
+  nonce: 0,
+  r: "0x83809d7514595c0be5c76e6c36baf6e434429357b58aa91f97afc621122ab8d2",
+  s: "0x45416658e92d285a655f3cf2502a4e999fd0cc7bb2f6416050656005d4fa9e26",
+  to: "0xbe861f4c4d9b2c800e5a6066ca497c1d82a3efb8",
+  transactionIndex: 0,
+  v: "0xa96",
+  value: 1.234e+21
+}
+> 
+```
+Digression: let's look at the nonce definition from https://github.com/ethereumbook/ethereumbook/blob/develop/glossary.asciidoc
+
+> **Nonce** 
+>
+> In cryptography, the term nonce is used to refer to a value that can only be used once. There are two types of nonce used in Ethereum.
+> * Account nonce - It’s simply the transaction count of an account.
+> * Proof of work nonce - The random value in a block that was used to get the proof of work satisfied (depending on the difficulty at the time).
+
+We can't send transaction from the second account as we haven't unlocked it yet.
+```js
+> var tx1 = eth.sendTransaction({from: eth.accounts[1], to: eth.accounts[0], value: web3.toWei(1, "ether")})
+Error: authentication needed: password or unlock
+    at web3.js:3143:20
+    at web3.js:6347:15
+    at web3.js:5081:36
+    at <anonymous>:1:11
+```
+
+Let's unlock it.
+```js
+> personal.unlockAccount(eth.accounts[1], "1234")
+true
+```
+
+It works now
+```js
+> var tx1 = eth.sendTransaction({from: eth.accounts[1], to: eth.accounts[0], value: web3.toWei(1, "ether")})
+INFO [05-06|10:28:16] Submitted transaction                    fullhash=0xf33e50e5edffe2f47e2a44282548e59dc7630a79f561e0ff29b0c6d5dd040f23 recipient=0x1c8be987ba6304e50ed20DeCF99beAF5cE7aAcEd
+undefined
+> INFO [05-06|10:28:16] Commit new mining work                   number=7 txs=1 uncles=0 elapsed=525.099µs
+INFO [05-06|10:28:16] Successfully sealed new block            number=7 hash=7868fe…b8a644
+INFO [05-06|10:28:16] 🔗 block reached canonical chain          number=2 hash=e32d9d…c5a381
+INFO [05-06|10:28:16] 🔨 mined potential block                  number=7 hash=7868fe…b8a644
+INFO [05-06|10:28:16] Commit new mining work                   number=8 txs=0 uncles=0 elapsed=678.292µs
+WARN [05-06|10:28:16] Block sealing failed                     err="waiting for transactions"
+```
+
+# Working with smart contracts
+
+### Smart contract
+```js
+// Minimum compiler version
+pragma solidity ^0.4.22;
+
+// ----------------------------------------------------------------------------
+// Simple Example 1
+//
+// Enjoy.
+//
+// (c) BokkyPooBah / Bok Consulting Pty Ltd 2018. The MIT Licence.
+// ----------------------------------------------------------------------------
+
+
+// ----------------------------------------------------------------------------
+// Simple Example 1
+// ----------------------------------------------------------------------------
+contract SimpleExampleWithNoConstructorArguments {
+
+    uint public variable1;
+
+    event FunctionCalled(string message, uint variable1);
+
+    constructor() public {
+        variable1 = 1;
+    }
+
+    function setVariable1(uint _variable1) public {
+        variable1 = _variable1;
+        emit FunctionCalled("setVariable1", variable1);
+    }
+
+    function getVariable1() public view returns (uint) {
+        return variable1;
+    }
+}
+```
+
+### Remix
+Put the smart contract into https://remix.ethereum.org
+Obtain the following WEB3DEPLOY js code from: Compile => detail => WEB3DEPLOY
+```js
+var simpleexamplewithnoconstructorargumentsContract = web3.eth.contract([{"constant":false,"inputs":[{"name":"_variable1","type":"uint256"}],"name":"setVariable1","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"getVariable1","outputs":[{"name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"variable1","outputs":[{"name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"inputs":[],"payable":false,"stateMutability":"nonpayable","type":"constructor"},{"anonymous":false,"inputs":[{"indexed":false,"name":"message","type":"string"},{"indexed":false,"name":"variable1","type":"uint256"}],"name":"FunctionCalled","type":"event"}]);
+var simpleexamplewithnoconstructorarguments = simpleexamplewithnoconstructorargumentsContract.new(
+   {
+     from: web3.eth.accounts[0], 
+     data: '0x608060405234801561001057600080fd5b506001600081905550610196806100286000396000f300608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff1680637de7beaa1461005c578063a4ff778d14610089578063c4ceb0f2146100b4575b600080fd5b34801561006857600080fd5b50610087600480360381019080803590602001909291905050506100df565b005b34801561009557600080fd5b5061009e61015b565b6040518082815260200191505060405180910390f35b3480156100c057600080fd5b506100c9610164565b6040518082815260200191505060405180910390f35b806000819055507fade72444179210bb82da9544edba4160a55c3ad14bad44204883e13ee543c5e660005460405180806020018381526020018281038252600c8152602001807f7365745661726961626c653100000000000000000000000000000000000000008152506020019250505060405180910390a150565b60008054905090565b600054815600a165627a7a7230582014739d5d19421e58fbad9ab37281ede040d47f62d57cc947c543eed52260c4e80029', 
+     gas: '4700000'
+   }, function (e, contract){
+    console.log(e, contract);
+    if (typeof contract.address !== 'undefined') {
+         console.log('Contract mined! address: ' + contract.address + ' transactionHash: ' + contract.transactionHash);
+    }
+ })
+```
+
+
