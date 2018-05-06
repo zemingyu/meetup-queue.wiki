@@ -512,3 +512,29 @@ null [object Object]
 Contract mined! address: 0x3c1f2863ad136377d21144c5402155546c0251ad transactionHash: 0x074d10b8fe1f8f3a81465ad82bdb780c2b526f12c4e5c3c3d34c2978e6788726
 ```
 
+
+Start to interact with the smart contract
+```js
+//Check roles
+> meetupbase.organiserAddress()
+"0x1c8be987ba6304e50ed20decf99beaf5ce7aaced"
+> eth.accounts[0]
+"0x1c8be987ba6304e50ed20decf99beaf5ce7aaced"
+> meetupbase.assistantAddress_1()
+"0x1c8be987ba6304e50ed20decf99beaf5ce7aaced"
+> meetupbase.assistantAddress_2()
+"0x1c8be987ba6304e50ed20decf99beaf5ce7aaced"
+
+// Add food option
+> meetupbase.addFoodOption("noodle", {from: eth.accounts[0]})
+INFO [05-06|12:29:31] Submitted transaction                    fullhash=0xf9adc8e52a25cc9aeb354b9e19137d3b44c050f9ed0a8ea2034a0f1dfb69b009 recipient=0x3C1f2863ad136377d21144C5402155546c0251AD
+"0xf9adc8e52a25cc9aeb354b9e19137d3b44c050f9ed0a8ea2034a0f1dfb69b009"
+> INFO [05-06|12:29:31] Commit new mining work                   number=24 txs=1 uncles=0 elapsed=694.988µs
+INFO [05-06|12:29:31] Successfully sealed new block            number=24 hash=0a576d…eb6c75
+INFO [05-06|12:29:31] 🔗 block reached canonical chain          number=19 hash=a34064…22fab7
+INFO [05-06|12:29:31] 🔨 mined potential block                  number=24 hash=0a576d…eb6c75
+INFO [05-06|12:29:31] Commit new mining work                   number=25 txs=0 uncles=0 elapsed=445.167µs
+WARN [05-06|12:29:31] Block sealing failed                     err="waiting for transactions"
+> meetupbase.getFoodOptionCount()
+7
+```
